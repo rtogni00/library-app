@@ -39,3 +39,8 @@ export async function deleteBook(bookId: string) {
   await db.collection("books").doc(bookId).delete();
   revalidatePath("/");
 }
+
+export async function updateRating(bookId: string, rating: number | null) {
+  await db.collection("books").doc(bookId).update({ rating });
+  revalidatePath("/");
+}

@@ -7,7 +7,7 @@
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Project Structure
+## Project Files
 
 **Root-level config files**
 
@@ -35,6 +35,24 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 | `public/`       | Static assets (images, fonts) served at root URL |
 | `.next/`        | Build output (auto-generated)                    |
 | `node_modules/` | Dependencies (auto-generated)                    |
+
+## Architecture
+
+```
+Browser → Next.js Server → Firestore (via Admin SDK)
+```
+
+Right now, the "API" is implicit, as Server Actions and Server Components directly query Firestore. There is no separate API layer, the backend logic is embedded in Next.js.
+
+In the future, I'll switch to something like this:
+
+```
+Browser → Next.js Server → .NET API → Firestore
+                              ↑
+                         "Proper API"
+```
+
+The .NET API is a dedicated backend service with its own endpoints: `GET /books`, `POST /books` etc. Next.js will become a frontend server that calls this API (effectively decoupling the API)
 
 ## Learn More
 
