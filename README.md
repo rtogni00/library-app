@@ -1,24 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Library App - Learning Journey
 
-## Getting Started
+## Project Setup
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Created with `npx create-next-app@latest` with defaults (TypeScript, Tailwind, App Router)
+- Running with `npm run dev` at http://localhost:3000
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Project Structure
+
+**Root-level config files**
+
+| File                      | Description                                            |
+| ------------------------- | ------------------------------------------------------ |
+| `next.config.ts`          | Next.js coniguration                                   |
+| `tscondig.json`           | TypeScript compiler settings                           |
+| `packages.json`           | Dependencies and script (`npm run dev`, `build`, etc.) |
+| `postcss.config.mjs`      | Code linting rules                                     |
+| `AGENTS.md` / `CLAUDE.md` | AI assistant instructions                              |
+
+**Core application**: all the pages go in the App Router root (`app/`)
+
+| File          | Description                                                                  |
+| ------------- | ---------------------------------------------------------------------------- |
+| `layout.tsx`  | Root layout (wraps every page). Contins `<html>`, `<body>`, global providers |
+| `page.tsx`    | Homepage (`/`). The default component rendered at root route                 |
+| `globals.css` | Global styles with Tailwind directives                                       |
+| `favicon.ico` | Browser tab icon                                                             |
+
+**Supporting folders**
+
+| Folder          | Description                                      |
+| --------------- | ------------------------------------------------ |
+| `public/`       | Static assets (images, fonts) served at root URL |
+| `.next/`        | Build output (auto-generated)                    |
+| `node_modules/` | Dependencies (auto-generated)                    |
 
 ## Learn More
 
