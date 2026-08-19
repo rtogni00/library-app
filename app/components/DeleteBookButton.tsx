@@ -22,7 +22,7 @@ export function DeleteBookButton({ bookId }: Props) {
     <button
       onClick={handleDelete}
       disabled={isPending}
-      className="h-[30px] px-3 py-1 text-sm bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 flex items-center"
+      className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50"
     >
       {isPending ? "Deleting..." : "Delete"}
     </button>

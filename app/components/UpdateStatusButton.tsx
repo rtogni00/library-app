@@ -1,6 +1,6 @@
-"use client"; // Tell Next.js the component must run in the browser
+"use client";
 
-import { updateStatus } from "@/app/actions"; // Import server action which will run on server when called
+import { updateStatus } from "@/app/actions";
 import { useTransition } from "react";
 
 interface Props {
@@ -11,7 +11,6 @@ interface Props {
 export function UpdateStatusButton({ bookId, currentStatus }: Props) {
   const [isPending, startTransition] = useTransition();
 
-  // Take new status and wrap server action call in startTransition
   const handleStatusChange = (
     newStatus: "WantToRead" | "Reading" | "Finished",
   ) => {
@@ -27,13 +26,13 @@ export function UpdateStatusButton({ bookId, currentStatus }: Props) {
   ];
 
   return (
-    <div className="flex gap-2 ">
+    <div className="flex flex-wrap gap-1 mt-1">
       {statuses.map((status) => (
         <button
           key={status}
           onClick={() => handleStatusChange(status)}
           disabled={isPending || status === currentStatus}
-          className={`h-[30px] px-3 py-1 text-sm rounded transition-colors flex items-center ${
+          className={`px-2 py-1 text-xs rounded transition-colors ${
             status === currentStatus
               ? "bg-gray-300 text-gray-600 cursor-not-allowed"
               : "bg-blue-500 text-white hover:bg-blue-600"

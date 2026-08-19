@@ -40,7 +40,13 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ```
 Browser → Next.js Server → Firestore (via Admin SDK)
+   ↑
+  Firebase Aut (Client SDK for login)
 ```
+
+- **Server Components:** Read books (filtered by userId)
+- **Server Actions:** Add, update, delete (with userId set on write)
+- **Client Components:** Login/Register UI, status buttons, rating, delete
 
 Right now, the "API" is implicit, as Server Actions and Server Components directly query Firestore. There is no separate API layer, the backend logic is embedded in Next.js.
 
@@ -53,6 +59,36 @@ Browser → Next.js Server → .NET API → Firestore
 ```
 
 The .NET API is a dedicated backend service with its own endpoints: `GET /books`, `POST /books` etc. Next.js will become a frontend server that calls this API (effectively decoupling the API)
+
+## Security Model
+
+**Admin SDK approach:** Firestore Security Rules are bypassed. Security is enforced in server code.
+
+**Flow:**
+
+1. User logs in via Client SDK (Firebase Auth)
+2. Next.js server verifies user token via Admin SDK
+3. All Firestore queries include `.where("userId", "==", verifiedUserId)`
+4. Server never exposes other users' data
+
+**Implications:**
+
+- No need to write/maintain Firebase Security Rules
+- Test mode rules remain in place (Admin SDK bypasses them)
+- All data access goes through server (no client-to-Firestore direct access)
+- Real-time listeners are not used
+
+## Data Model
+
+**Book document:**
+
+- `id`: string (Firestore auto-generated)
+- `title`: string
+- `author`: string
+- `status`: "WantToRead" | "Reading" | "Finished"
+- `rating`: number | null (1-5)
+- `dateAdded`: string (ISO timestamp)
+- `userId`: string (Firebase Auth UID) ← **Added for user isolation**
 
 ## Learn More
 
