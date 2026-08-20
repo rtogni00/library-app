@@ -6,7 +6,7 @@ export async function POST(req: NextRequest) {
   const { idToken } = await req.json();
   console.log("Token received:", !!idToken);
 
-  const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
+  const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days (in milliseconds)
   const sessionCookie = await getAuth().createSessionCookie(idToken, {
     expiresIn,
   });
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
 
   const response = NextResponse.json({ success: true });
   response.cookies.set("session", sessionCookie, {
-    maxAge: expiresIn,
+    maxAge: expiresIn / 1000, // maxAge expects seconds, but Firebase's createSessionCookie returns milliseconds, so we need to convert it
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
   });

@@ -24,9 +24,10 @@ export default function LoginPage() {
         email,
         password,
       );
-      const idToken = await userCredential.user.getIdToken();
+      const idToken = await userCredential.user.getIdToken(); // get Firebase ID token for the authenticated user
 
       console.log("Calling session API");
+      // Session cookie creation
       await fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
