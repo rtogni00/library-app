@@ -165,7 +165,7 @@ In general, a usefule rule for App Router is:
 `auth.ts` has no `use client`, and it uses several server-only APIs:
 
 - The Admin SDK, which contains privileged credentials and cannot run in the browser.
-- The cookies API reads the incoming HTTP request's coolies. The browser does not have access to the request object, only the server does.
+- The cookies API reads the incoming HTTP request's cookies. The browser does not have access to the request object, only the server does.
 - In App Router, redirect is primarily a server-side navigation utility.
 
 `requireAuth()` is a route guard:
@@ -351,6 +351,8 @@ Future requests do not send session cookie
 
 Then the code in `auth.ts` will find no cookie and treat the user as logged out.
 
+**NB** The server does not remember a session object that gets destroyed. Authentication is based on the cookie. Delete cookie = no authentication on future requests.
+
 **Authentication lifecycle**
 
 ```
@@ -379,17 +381,129 @@ An alternative approach is token-based authentication, where the frontend obtain
 
 ## Layout and Routing (`app/`)
 
-layout.tsx
-page.tsx
-types.ts
+### App Router
+
+A router maps URLs to code. In React, I used React Router:
+
+```jsx
+<Routes>
+    <Route path="/" element={<Home />} />
+    <Route path="/login" element={<Login />} />
+</Routes>
+```
+
+The **App Router** is Next.js's routing system based on the **filesystem**. Routes are created from the folder structure inside `app/`, eliminating the need for explicit definitions. Special files such as `page.tsx`, `layout.tsx`, and `route.ts` have predefinite meanings and are automatically discovered by Next.js. See [Project Structure and Organization](https://nextjs.org/docs/app/getting-started/project-structure)
+
+```
+app/
+├── page.tsx
+├── login/
+│   └── page.tsx
+└── register/
+    └── page.tsx
+```
+
+And Next.js automagically creates
+
+```
+/          → app/page.tsx
+/login     → app/login/page.tsx
+/register  → app/register/page.tsx
+```
+
+Called "App Router" because everything lives inside `app/`.
+
+### `layout.tsx`
+
+Wrapper around `children`. Runs on server.
+
+### `page.tsx`
+
+Runs on server. Therefore, it can access Firestore directly. Unlike React SPAs, this page is not continuously running in the browser. Instead:
+
+```
+Request arrives
+     ↓
+Home() executes on server
+     ↓
+Firestore queried
+     ↓
+HTML generated
+     ↓
+Sent to browser
+```
+
+On the initial page load, when the user visits `/`, the following are executed **on the server**:
+
+- `requireAuth()`
+- `getBooks()`
+- The page's JSX is rendered and returned
+
+When the user clicks on a filter (e.g., `Reading`), the browser navigates and a new request arrives at the server. The entire page (diagram above) runs again. The same holds for title/author searches. This "server-execute → send HTML" model is one of the biggest conceptual differences between a React SPA and Next.js App Router.
+
+The form used to add a book is a **Server Action**.
+
+Things like
+
+```jsx
+<DeleteBookButton />
+<UpdateStatusButton />
+<RatingStars />
+<LogoutButton />
+```
+
+are **Client Components**.
 
 ## UI Components (`app/components/`)
 
-DeleteBookButton.tsx
-LogoutButton.tsx
-RatingStars.tsx
-UpdateStatusButton.tsx
+### `LogoutButton.tsx`
+
+Client component. The logout process has two separate parts:
+
+- The API call clears the server session cookie. Therefore, future requests to the server are no longer authenticated.
+- The Firebase client authentication state is then cleared. Therefore, `auth.currentUser` will return `null` (the browser is no longer authenticated with Firebase).
+
+This invalidates authentication on both sides of the application.
+
+### `DeleteBookButton.tsx`
+
+Client component.
+
+`useTransition` is used to start a potentially slow update without blocking the UI. `isPending` tells whether the transition is still running.
+
+The parent page passes `bookId` so that the component knows which book to delete. Architecture:
+
+```
+Server Component (page.tsx)
+        ↓
+     renders
+        ↓
+DeleteBookButton
+(Client Component)
+        ↓
+   User clicks
+        ↓
+deleteBook(bookId)
+(Server Action)
+        ↓
+Book removed from Firestore
+```
+
+- **Case 1**: Local React state changes. When the button is clicked, React updates `isPending = true`, and later `isPending = false`. This only re-renders the `DeleteBookButton` component in the browser. The server is not involved.
+- **Case 2**: The book is actually deleted. `await deleteBook(bookId)` is a Server Action. This executes on the server and modifies the database. The action contains `revalidatePath(/)`, so the whole page is re-rendered on the server and sent to the client
+
+So upon clicking, only the button re-renders locally. Once `deleteBook()` finishes, the page is refreshed and re-rendered from the server.
+
+### `RatingStars.tsx`
+
+### `UpdateStatusButton.tsx`
 
 ## Actions
 
-actions.ts
+### `actions.ts`
+
+## Shared Types
+
+### `types.ts`
+
+Defines the shape of a `Book` object used throughout the application. Thanks to it, TypeScript can validate (at compile-time) that every `Book` has the required structure.
