@@ -11,13 +11,12 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 **Root-level config files**
 
-| File                      | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `next.config.ts`          | Next.js coniguration                                   |
-| `tscondig.json`           | TypeScript compiler settings                           |
-| `packages.json`           | Dependencies and script (`npm run dev`, `build`, etc.) |
-| `postcss.config.mjs`      | Code linting rules                                     |
-| `AGENTS.md` / `CLAUDE.md` | AI assistant instructions                              |
+| File                 | Description                                            |
+| -------------------- | ------------------------------------------------------ |
+| `next.config.ts`     | Next.js coniguration                                   |
+| `tscondig.json`      | TypeScript compiler settings                           |
+| `packages.json`      | Dependencies and script (`npm run dev`, `build`, etc.) |
+| `postcss.config.mjs` | Code linting rules                                     |
 
 **Core application**: all the pages go in the App Router root (`app/`)
 
@@ -41,7 +40,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 ```
 Browser → Next.js Server → Firestore (via Admin SDK)
    ↑
-  Firebase Aut (Client SDK for login)
+  Firebase Auth (Client SDK for login)
 ```
 
 - **Server Components:** Read books (filtered by userId)
@@ -90,14 +89,34 @@ The .NET API is a dedicated backend service with its own endpoints: `GET /books`
 - `dateAdded`: string (ISO timestamp)
 - `userId`: string (Firebase Auth UID) ← **Added for user isolation**
 
-## Learn More
+## Build & Deployment
 
-To learn more about Next.js, take a look at the following resources:
+**Build command:** `npm run build`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Build output:**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `/` – Dynamic (server-rendered on each request) – requires authentication
+- `/login` – Static (pre-built HTML)
+- `/register` – Static (pre-built HTML)
+- `/api/*` – Dynamic (serverless functions)
+
+**Why `/` is dynamic:**
+
+- Uses `cookies()` to read session cookie
+- Requires an active request to authenticate the user
+- Next.js cannot prerender it at build time
+
+**Environment variables required in production:**
+
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_CLIENT_EMAIL`
+- `FIREBASE_PRIVATE_KEY`
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
 
 ## Deploy on Vercel
 

@@ -7,6 +7,8 @@ import { RatingStars } from "./components/RatingStars";
 import { requireAuth } from "@/lib/auth";
 import { LogoutButton } from "./components/LogoutButton";
 
+export const dynamic = "force-dynamic";
+
 async function getBooks(
   userId: string,
   statusFilter?: string,
