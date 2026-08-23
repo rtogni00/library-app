@@ -1,5 +1,14 @@
 import { getAuth } from "firebase-admin/auth";
 import { NextRequest, NextResponse } from "next/server";
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+
+// Initialize Firebase Admin if not already
+if (!getApps().length) {
+  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON!);
+  initializeApp({
+    credential: cert(serviceAccount),
+  });
+}
 
 export async function POST(req: NextRequest) {
   console.log("Session API route called");
