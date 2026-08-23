@@ -93,7 +93,7 @@ PostCSS is a CSS processing tool that can:
 - Transform CSS
 - Add browser compatibility fixes
 - Optimise CSS
-- Integrate framworks such as Tailwind
+- Integrate frameworks such as Tailwind
 
 Right now, the configuration tells PostCSS to use the Tailwind PostCSS plugin when processing CSS. Without it, Tailwind classes such as `<div className="flex justify-center p-4">` would not generate any CSS.
 
@@ -185,14 +185,14 @@ Else:
 Firebase authentication can be implemented in two ways:
 
 1. **Client-side authentication**
-    - The browser stores the user's authentication state (using the Firebase Client SDK) and keeps the user's ID token refreshed
-    - `auth.currentUser` or `onAuthStateChanged(...)` are used to check whether the user is logged in
+   - The browser stores the user's authentication state (using the Firebase Client SDK) and keeps the user's ID token refreshed
+   - `auth.currentUser` or `onAuthStateChanged(...)` are used to check whether the user is logged in
 
 2. **Session-cookie authentication**
-    - The user signs in, and Firebase returns an ID token
-    - The frontend sends the ID token to the server
-    - The server uses Firebase Admin to create (and store) a secure session cookie, which is sent back to the browser
-    - Subsequent requests are authenticated by verifying the session cookie using the Firebase Admin SDK
+   - The user signs in, and Firebase returns an ID token
+   - The frontend sends the ID token to the server
+   - The server uses Firebase Admin to create (and store) a secure session cookie, which is sent back to the browser
+   - Subsequent requests are authenticated by verifying the session cookie using the Firebase Admin SDK
 
 This project uses the second approach, allowing server-side code to identify the current user and protect pages and API routes.
 
@@ -262,6 +262,37 @@ Server
   └─ redirect("/x")
        ↓
     Abort + Redirect
+```
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                           AUTHENTICATION FLOW                       │
+└─────────────────────────────────────────────────────────────────────┘
+
+CLIENT (Browser)                              SERVER (Next.js)
+─────────────────                             ──────────────────
+
+1. User submits email/password
+         ↓
+2. signInWithEmailAndPassword()
+         ↓
+3. Firebase returns ID Token
+   (valid ~1 hour)
+         ↓
+4. POST /api/auth/session
+   { idToken: "eyJ..." }  ──────────────────> 5. createSessionCookie(idToken)
+                         <─────────────────── 6. Session cookie created
+                                                 (valid 5 days). Browser instructed
+                                                 to store it (Set-Cookie: session=...)
+
+7. Browser stores session cookie
+   (HTTP-only, sent automatically)
+         ↓
+8. Future requests to server
+   GET /, POST /actions, etc.
+   Cookie: session=...   ────────────────────> 9. verifySessionCookie(cookie)
+                                                  → returns user UID
+                         <─────────────────────  Response
 ```
 
 ### `register/page.tsx`
@@ -387,12 +418,12 @@ A router maps URLs to code. In React, I used React Router:
 
 ```jsx
 <Routes>
-    <Route path="/" element={<Home />} />
-    <Route path="/login" element={<Login />} />
+  <Route path="/" element={<Home />} />
+  <Route path="/login" element={<Login />} />
 </Routes>
 ```
 
-The **App Router** is Next.js's routing system based on the **filesystem**. Routes are created from the folder structure inside `app/`, eliminating the need for explicit definitions. Special files such as `page.tsx`, `layout.tsx`, and `route.ts` have predefinite meanings and are automatically discovered by Next.js. See [Project Structure and Organization](https://nextjs.org/docs/app/getting-started/project-structure)
+The **App Router** is Next.js's routing system based on the **filesystem**. Routes are created from the folder structure inside `app/`, eliminating the need for explicit definitions. Special files such as `page.tsx`, `layout.tsx`, and `route.ts` have predefined meanings and are automatically discovered by Next.js. See [Project Structure and Organization](https://nextjs.org/docs/app/getting-started/project-structure)
 
 ```
 app/
@@ -496,11 +527,117 @@ So upon clicking, only the button re-renders locally. Once `deleteBook()` finish
 
 ### `RatingStars.tsx`
 
+Runs on client. `handleRating` and `handleClear` run in the browser and coordinate UI behaviour. `updateRating` is in `actions.ts` because it runs on the server (database operation).
+
+Flow:
+
+```
+User clicks star
+      ↓
+handleRating() runs (browser)
+      ↓
+startTransition() wraps the async call
+      ↓
+updateRating() runs (server)
+      ↓
+Firestore updated
+      ↓
+revalidatePath("/") → page refreshes
+```
+
+| Function       | Location     | Runs    | Purpose                                                |
+| -------------- | ------------ | ------- | ------------------------------------------------------ |
+| `updateRating` | `actions.ts` | Server  | Write to Firestore                                     |
+| `handleRating` | Component    | Browser | Handle click, manage pending state, call server action |
+| `handleClear`  | Component    | Browser | Same as above, but to clear rating                     |
+
+`startTransition` is a React hook that:
+
+- Marks the state update as non-urgent
+- Provides `isPending` (true while the async operation runs)
+- Keeps the UI responsive while the server action runs
+
+`updateRating` is imported because it's a **Server Action**. Next.js handles the **Remote Procedure Call** (RPC) automagically. The component can call it like a normal function, but it actually runs on the server.
+
 ### `UpdateStatusButton.tsx`
+
+Client component that renders 3 buttons for changing a book's status. When a user clicks a status button, it triggers a Server Action (`updateStatus()`) to update the book in Firestore. The currently active status is visually highlighted and disabled to prevent redundant updates.
+
+The component uses `useTransition` to provide immediate feedback (`isPending` disables all buttons during the update) without blocking the UI.
+
+```
+User clicks button
+       ↓
+handleStatusChange() runs
+       ↓
+startTransition() starts → isPending = true
+       ↓
+All buttons disabled (isPending)
+       ↓
+updateStatus() runs on server
+       ↓
+Server responds → isPending = false
+       ↓
+Buttons re-enabled
+```
 
 ## Actions
 
 ### `actions.ts`
+
+Runs on the server and accesses Firestore through the Admin SDK. Contains all the Server Actions used by the application. Each action:
+
+- Authenticates the user via `getuserId()`
+- Verifies ownership (for update/delete operations)
+- Performs the database operation
+- Calls `revalidatePath("/")` to refresh the UI
+
+Note that the Admin SDK bypasses Firebase Security Rules. All security is enforced in code through:
+
+- Session cookie verification (authentication)
+- `userId` comparison (authorization)
+
+#### `getUserId()`
+
+The function reads the `session` cookie from the incoming HTTP request and verifies it using Firebase Admin's `verifySessionCookie()`. It then returns the user's UID (Firebase Authentication user identifier). Every Server Action needs to know who is making the request, so this function centralizes authentication logic.
+
+#### `addBook()`
+
+```
+User fills form → submits
+       ↓
+Browser sends FormData to server
+       ↓
+addBook() runs on server
+       ↓
+1. getUserId() → verifies session cookie → returns UID
+       ↓
+2. Extracts title and author from FormData
+       ↓
+3. Validates both fields are present
+       ↓
+4. Writes new document to Firestore
+       ↓
+5. revalidatePath("/") → invalidates cache
+       ↓
+6. Page re-renders with new book
+```
+
+#### `updateStatus()`
+
+- Fetch book from Firestore
+- Compare book's `userId` with the authenticated user's ID
+- Only updates if they match
+
+Even though the Admin SDK bypasses Security Rules, the server code enforces the isolation manually.
+
+#### `deleteBook()`
+
+Same pattern as `updateStatus()`: ownership check, then delete.
+
+#### `updateRating()`
+
+Same pattern as `updateStatus()`: ownership check, then update rating.
 
 ## Shared Types
 

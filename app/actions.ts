@@ -10,11 +10,12 @@ async function getUserId() {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("session")?.value;
   if (!sessionCookie) throw new Error("Unauthorized");
-  const decoded = await getAuth().verifyIdToken(sessionCookie);
+  const decoded = await getAuth().verifySessionCookie(sessionCookie);
   return decoded.uid;
 }
 
 export async function addBook(formData: FormData) {
+  // receives form data from the browser (automatically packaged by Next.js)
   const userId = await getUserId();
   const title = formData.get("title") as string;
   const author = formData.get("author") as string;
@@ -46,7 +47,7 @@ export async function updateStatus(
   }
 
   await db.collection("books").doc(bookId).update({ status: newStatus });
-  revalidatePath("/");
+  revalidatePath("/"); // Invalidate homepage cache to show updated status
 }
 
 export async function deleteBook(bookId: string) {

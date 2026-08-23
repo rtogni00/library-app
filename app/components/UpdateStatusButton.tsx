@@ -19,6 +19,8 @@ export function UpdateStatusButton({ bookId, currentStatus }: Props) {
     });
   };
 
+  // Create array to use .map() to dynamically generate the three buttons
+  // Type annotation written explicitly for clarity
   const statuses: ("WantToRead" | "Reading" | "Finished")[] = [
     "WantToRead",
     "Reading",
